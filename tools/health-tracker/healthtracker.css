@@ -924,6 +924,189 @@
   margin: 0;
 }
 
+/* ─── Habit checklist ─────────────────────────────── */
+#habit-name {
+  flex: 1 1 9rem;
+}
+
+.cc-habit-progress {
+  margin-top: 1rem;
+}
+
+.cc-habit-progress .cc-section-header {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cc-habit-progress select,
+.cc-habit-progress table {
+  max-width: 100%;
+}
+
+.cc-habit-progress table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-habit-progress caption,
+.cc-habit-progress th {
+  text-align: start;
+  font-weight: 500;
+}
+
+.cc-habit-progress caption {
+  padding-bottom: 0.8rem;
+  color: var(--text-dim);
+}
+
+.cc-habit-progress th,
+.cc-habit-progress td {
+  padding: 0.35rem 0.25rem;
+}
+
+.cc-habit-progress td {
+  width: 65%;
+}
+
+.cc-habit-progress tbody th {
+  vertical-align: top;
+}
+
+.cc-habit-progress tbody tr + tr {
+  border-top: 1px solid var(--border);
+}
+
+.cc-habit-progress .cc-habit-heatmap {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.cc-habit-heatmap th:first-child {
+  width: 26%;
+  overflow-wrap: anywhere;
+}
+
+.cc-habit-heatmap thead th:not(:first-child) {
+  padding: 0.25rem 0;
+  text-align: center;
+  font-size: clamp(0.68rem, 2.7vw, 0.8rem);
+}
+
+.cc-habit-heatmap thead th:last-child {
+  border-bottom: 2px solid var(--accent);
+}
+
+.cc-habit-heatmap tbody th {
+  vertical-align: middle;
+}
+
+.cc-habit-heatmap td {
+  width: auto;
+  padding: 0.5rem 0;
+  border-radius: 4px;
+  text-align: center;
+  background: var(--habit-color);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.cc-habit-progress [data-level="low"] { --habit-color: color-mix(in srgb, var(--color-error) 85%, var(--text)); }
+.cc-habit-progress [data-level="mid"] { --habit-color: var(--accent); }
+.cc-habit-progress [data-level="high"] { --habit-color: var(--color-valid); }
+
+.cc-habit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.6rem;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.cc-habit-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.35em;
+  border-radius: 2px;
+  background: var(--habit-color);
+}
+
+.cc-habit-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--habit-color);
+}
+
+.cc-habit-bar progress {
+  flex: 1;
+  min-width: 0;
+  height: 0.75rem;
+  accent-color: var(--habit-color);
+}
+
+.cc-habit-card {
+  padding: 0.85rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.cc-habit-card .cc-section-header {
+  gap: 0.75rem;
+}
+
+.cc-habit-title {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.cc-habit-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.2rem;
+}
+
+.cc-habit-days label {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 3.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.cc-habit-days label[aria-current="date"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cc-habit-days label:has(:checked) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
+}
+
+.cc-habit-days label:has(:disabled),
+#view-habits button:disabled {
+  color: var(--text-dim);
+  cursor: default;
+}
+
+.cc-habit-days input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--accent);
+}
+
 /* ─── Workout: template cards ─────────────────────── */
 .cc-template-grid {
   display: flex;

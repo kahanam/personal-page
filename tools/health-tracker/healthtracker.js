@@ -1,5 +1,5 @@
 /*
- * Health Tracker — local-only calorie, weight, and workout tracker.
+ * Health Tracker — local-only calorie, weight, workout, and habit tracker.
  * All data lives in localStorage. No network calls.
  */
 (function () {
@@ -14,6 +14,7 @@
     frequentFoods: [],  // { id, name, calories }
     workoutTemplates: [], // { id, name, exercises: [{ id, name, sets, reps, weight }] }
     workoutLogs: [],    // { id, date, templateId, templateName, exercises: [{ name, sets: [{ weight, reps }] }] }
+    habits: [],         // { name, completedDates: ['YYYY-MM-DD', ...] }
     settings: {
       dailyCalorieTarget: 2000,
       goalWeight: 180,
@@ -37,6 +38,7 @@
   let state = loadState();
   let currentView = 'today';
   let selectedDate = todayStr(); // The date currently being viewed in the "Today" tab
+  let habitWeekStart = getWeekStart();
   let workoutSubView = 'home'; // 'home' | 'editor'
   let editingTemplateId = null; // null | 'new' | template id
 
@@ -67,8 +69,20 @@
       frequentFoods: Array.isArray(obj.frequentFoods) ? obj.frequentFoods : [],
       workoutTemplates: Array.isArray(obj.workoutTemplates) ? obj.workoutTemplates : [],
       workoutLogs: Array.isArray(obj.workoutLogs) ? obj.workoutLogs : [],
+      habits: normalizeHabits(obj.habits),
       settings: normalizeSettings(obj.settings || {})
     };
+  }
+
+  function normalizeHabits(habits) {
+    if (!Array.isArray(habits)) return [];
+    return habits.filter(habit => habit && typeof habit.name === 'string' && habit.name.trim())
+      .map(function (habit) {
+        const dates = Array.isArray(habit.completedDates) ? habit.completedDates : [];
+        const validDates = dates.filter(date => typeof date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(date) && toDateStr(fromDateStr(date)) === date);
+        return { name: habit.name.trim(), completedDates: [...new Set(validDates)] };
+      });
   }
 
   function normalizeSettings(settings) {
@@ -173,6 +187,7 @@
     switch (currentView) {
       case 'today':    renderToday();    break;
       case 'workouts': renderWorkouts(); break;
+      case 'habits':   renderHabits();   break;
       case 'weight':   renderWeight();   break;
       case 'history':  renderHistory();  break;
       case 'settings': renderSettings(); break;
@@ -1105,6 +1120,184 @@
 
       li.append(header, detail);
       list.appendChild(li);
+    });
+  }
+
+  // ─── Habits view ───────────────────────────────────
+  function renderHabitProgress() {
+    const selector = document.getElementById('habit-progress-select');
+    const showAll = selector.value === '';
+    const habits = showAll ? state.habits : [state.habits[selector.selectedIndex - 1]];
+    const rows = document.getElementById('habit-progress-weeks');
+    rows.replaceChildren();
+    document.getElementById('habit-progress').hidden = habits.length === 0;
+    if (!habits.length) return;
+
+    const table = rows.closest('table');
+    const header = table.tHead.rows[0];
+    header.replaceChildren();
+    table.classList.toggle('cc-habit-heatmap', showAll);
+    table.caption.textContent = 'Weekly check-ins. Colors show the percentage of days checked off. The current week counts through today.';
+
+    function addHeader(row, text, scope) {
+      const heading = document.createElement('th');
+      heading.scope = scope;
+      heading.textContent = text;
+      row.appendChild(heading);
+      return heading;
+    }
+
+    const today = todayStr();
+    const weeks = Array.from({ length: 8 }, function (_, i) {
+      const start = addDaysStr(habitWeekStart, (i - 7) * 7);
+      return Array.from({ length: 7 }, (_, day) => addDaysStr(start, day)).filter(day => day <= today);
+    });
+
+    function setCompletionLevel(element, count, elapsed) {
+      const rate = count / elapsed;
+      element.dataset.level = rate >= 0.75 ? 'high' : rate >= 0.5 ? 'mid' : 'low';
+      const detail = count + ' of ' + elapsed + ' days checked off (' + Math.round(100 * rate) + '%)';
+      element.title = detail;
+      element.setAttribute('aria-label', detail);
+    }
+
+    if (showAll) {
+      addHeader(header, 'Habit', 'col');
+      for (const [start] of weeks) {
+        const heading = addHeader(header, formatDateShort(start), 'col');
+        heading.title = 'Week of ' + formatDateLong(start);
+        heading.setAttribute('aria-label', heading.title);
+      }
+      for (const habit of habits) {
+        const row = rows.insertRow();
+        addHeader(row, habit.name, 'row');
+        const dates = new Set(habit.completedDates);
+        for (const days of weeks) {
+          const count = days.filter(day => dates.has(day)).length;
+          const cell = row.insertCell();
+          cell.textContent = String(count);
+          setCompletionLevel(cell, count, days.length);
+        }
+      }
+      return;
+    }
+
+    addHeader(header, 'Week of', 'col');
+    addHeader(header, 'Days checked off', 'col');
+    const dates = new Set(habits[0].completedDates);
+    for (const days of weeks.reverse()) {
+      const row = rows.insertRow();
+      addHeader(row, formatDateShort(days[0]), 'row').title = formatDateLong(days[0]);
+      const count = days.filter(day => dates.has(day)).length;
+      const bar = document.createElement('div');
+      bar.className = 'cc-habit-bar';
+      const cell = row.insertCell();
+      setCompletionLevel(cell, count, days.length);
+      const progress = document.createElement('progress');
+      progress.max = 7;
+      progress.value = count;
+      progress.setAttribute('aria-hidden', 'true');
+      bar.append(progress, String(count));
+      cell.appendChild(bar);
+    }
+  }
+
+  function renderHabits() {
+    document.getElementById('habit-name').setCustomValidity('');
+    const days = Array.from({ length: 7 }, (_, i) => addDaysStr(habitWeekStart, i));
+    const rangeFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    document.getElementById('habit-week').textContent = rangeFormat.formatRange(fromDateStr(days[0]), fromDateStr(days[6]));
+    const currentWeek = habitWeekStart === getWeekStart();
+    document.getElementById('habit-next-week').disabled = currentWeek;
+    document.getElementById('habit-this-week').disabled = currentWeek;
+    document.getElementById('habit-empty').hidden = state.habits.length > 0;
+    const selector = document.getElementById('habit-progress-select');
+    const previousHabit = selector.value;
+    selector.replaceChildren(new Option('All habits', ''), ...state.habits.map(habit => new Option(habit.name, habit.name)));
+    if (state.habits.some(habit => habit.name === previousHabit)) selector.value = previousHabit;
+    renderHabitProgress();
+    const list = document.getElementById('habit-list');
+    list.replaceChildren();
+    const today = todayStr();
+    state.habits.forEach(function (habit) {
+      const card = document.getElementById('habit-card').content.firstElementChild.cloneNode(true);
+      card.querySelector('h4').textContent = habit.name;
+      const count = card.querySelector('output');
+      function updateCount() {
+        const total = days.filter(date => habit.completedDates.includes(date)).length;
+        count.textContent = total + (total === 1 ? ' day' : ' days') + ' completed';
+      }
+      updateCount();
+      const remove = card.querySelector('button');
+      remove.setAttribute('aria-label', 'Delete ' + habit.name);
+      remove.addEventListener('click', function () {
+        if (!confirm('Delete “' + habit.name + '” and all its check-ins?')) return;
+        state.habits = state.habits.filter(item => item !== habit);
+        saveState();
+        renderHabits();
+        document.getElementById('habit-name').focus();
+      });
+      const grid = card.querySelector('.cc-habit-days');
+      days.forEach(function (date) {
+        const label = document.createElement('label');
+        const fullDate = formatDateLong(date);
+        label.title = fullDate;
+        if (date === today) {
+          label.textContent = 'Today';
+          label.setAttribute('aria-current', 'date');
+        } else {
+          label.textContent = fromDateStr(date).toLocaleDateString(undefined, { weekday: 'short' });
+        }
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.setAttribute('aria-label', habit.name + ', ' + fullDate);
+        check.disabled = date > today;
+        check.checked = habit.completedDates.includes(date);
+        check.addEventListener('change', function () {
+          if (check.checked) habit.completedDates.push(date);
+          else habit.completedDates = habit.completedDates.filter(day => day !== date);
+          saveState();
+          updateCount();
+          if (!selector.value || selector.value === habit.name) renderHabitProgress();
+        });
+        label.appendChild(check);
+        grid.appendChild(label);
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function initHabits() {
+    document.getElementById('habit-progress-select').addEventListener('change', renderHabitProgress);
+    const nameInput = document.getElementById('habit-name');
+    nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
+    document.getElementById('habit-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name || state.habits.some(habit => habit.name.toLowerCase() === name.toLowerCase())) {
+        nameInput.setCustomValidity(name ? 'You already track this habit.' : 'Enter a habit name.');
+        nameInput.reportValidity();
+        return;
+      }
+      state.habits.push({ name, completedDates: [] });
+      saveState();
+      nameInput.value = '';
+      renderHabits();
+      const card = document.getElementById('habit-list').lastElementChild;
+      (card.querySelector('[aria-current="date"] input') || card.querySelector('input')).focus();
+    });
+
+    document.getElementById('habit-prev-week').addEventListener('click', function () {
+      habitWeekStart = addDaysStr(habitWeekStart, -7);
+      renderHabits();
+    });
+    document.getElementById('habit-next-week').addEventListener('click', function () {
+      habitWeekStart = addDaysStr(habitWeekStart, 7);
+      renderHabits();
+    });
+    document.getElementById('habit-this-week').addEventListener('click', function () {
+      habitWeekStart = getWeekStart();
+      renderHabits();
     });
   }
 
@@ -2191,7 +2384,7 @@
     });
 
     document.getElementById('clear-btn').addEventListener('click', function () {
-      if (!confirm('Delete ALL data (calories, weight, workouts, templates, and settings)? This cannot be undone.')) return;
+      if (!confirm('Delete ALL data (calories, weight, workouts, templates, habits, and settings)? This cannot be undone.')) return;
       clearAllData();
     });
 
@@ -2239,6 +2432,7 @@
 
     // Initial view
     initSwipeNavigation();
+    initHabits();
     initCollapsibleStats();
     showView('today');
     foodCal.focus();

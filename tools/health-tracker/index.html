@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Health Tracker &middot; Aaron Kahan</title>
-  <meta name="description" content="Local-only calorie, weight, and workout tracker. All data stays in your browser.">
+  <meta name="description" content="Track calories, weight, workouts, and daily habits. All data stays in your browser.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'self'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -23,6 +23,7 @@
       <button type="button" class="cc-tab" data-view="weight" role="tab" aria-selected="false">Weight</button>
       <button type="button" class="cc-tab" data-view="history" role="tab" aria-selected="false">History</button>
       <button type="button" class="cc-tab" data-view="workouts" role="tab" aria-selected="false">Workouts</button>
+      <button type="button" class="cc-tab" data-view="habits" role="tab" aria-selected="false">Habits</button>
       <button type="button" class="cc-tab" data-view="settings" role="tab" aria-selected="false">Settings</button>
     </nav>
 
@@ -186,6 +187,51 @@
         </form>
       </div>
 
+    </section>
+
+    <!-- Habits -->
+    <section class="cc-view" id="view-habits" role="tabpanel" aria-label="Habits" hidden>
+      <h2 class="cc-subheading">Daily habits</h2>
+      <form class="cc-form cc-form-row" id="habit-form" autocomplete="off">
+        <input type="text" id="habit-name" class="cc-input" aria-label="Habit name" placeholder="Habit name, e.g. Evening walk" required>
+        <button type="submit" class="cc-btn cc-btn-primary">Add habit</button>
+      </form>
+      <div class="cc-date-nav">
+        <button type="button" id="habit-prev-week" class="cc-btn cc-btn-sm" aria-label="Previous week">&larr;</button>
+        <h3 class="cc-date-heading" id="habit-week" aria-live="polite"></h3>
+        <button type="button" id="habit-next-week" class="cc-btn cc-btn-sm" aria-label="Next week">&rarr;</button>
+        <button type="button" id="habit-this-week" class="cc-btn cc-btn-sm">This week</button>
+      </div>
+      <p class="cc-empty" id="habit-empty">Add your first habit to start checking off days.</p>
+      <ul class="cc-entry-list" id="habit-list" aria-label="Weekly habit check-ins"></ul>
+      <section class="cc-chart-wrap cc-habit-progress" id="habit-progress" aria-labelledby="habit-progress-heading" hidden>
+        <div class="cc-section-header">
+          <h3 class="cc-subheading" id="habit-progress-heading">Weekly progress</h3>
+          <select class="cc-input" id="habit-progress-select" aria-label="Habit to chart"></select>
+        </div>
+        <ul class="cc-habit-legend" aria-label="Share of days checked off">
+          <li data-level="low">Under 50%</li>
+          <li data-level="mid">50–74%</li>
+          <li data-level="high">75% or more</li>
+        </ul>
+        <table>
+          <caption></caption>
+          <thead><tr></tr></thead>
+          <tbody id="habit-progress-weeks"></tbody>
+        </table>
+      </section>
+      <template id="habit-card">
+        <li class="cc-habit-card">
+          <div class="cc-section-header">
+            <div>
+              <h4 class="cc-habit-title"></h4>
+              <output class="cc-summary-sub"></output>
+            </div>
+            <button type="button" class="cc-btn cc-btn-sm cc-btn-danger">Delete</button>
+          </div>
+          <div class="cc-habit-days"></div>
+        </li>
+      </template>
     </section>
 
     <!-- Weight -->
@@ -367,7 +413,7 @@
     </section>
 
     <p class="tool-desc tool-desc-spaced">
-      A local-only health tracker for calories, weight, and workouts. Nothing is uploaded &mdash; everything lives in this browser's localStorage.
+      A local-only health tracker for calories, weight, workouts, and daily habits. Everything lives in this browser's localStorage.
       Use Export to back up your data.
     </p>
   </div>
