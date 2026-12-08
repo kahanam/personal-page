@@ -1222,7 +1222,26 @@
     const list = document.getElementById('habit-list');
     list.replaceChildren();
     const today = todayStr();
+    const todayList = document.getElementById('habit-today-list');
+    todayList.replaceChildren();
+    todayList.dataset.date = today;
+    function updateTodayCount() {
+      const completed = state.habits.filter(habit => habit.completedDates.includes(today)).length;
+      document.getElementById('habit-today-count').textContent = state.habits.length
+        ? completed + ' of ' + state.habits.length + ' done' : '';
+    }
+    updateTodayCount();
     state.habits.forEach(function (habit) {
+      const item = document.createElement('li');
+      const label = document.createElement('label');
+      label.className = 'cc-habit-today';
+      const todayCheck = document.createElement('input');
+      todayCheck.type = 'checkbox';
+      todayCheck.checked = habit.completedDates.includes(today);
+      label.append(todayCheck, habit.name);
+      item.appendChild(label);
+      todayList.appendChild(item);
+
       const card = document.getElementById('habit-card').content.firstElementChild.cloneNode(true);
       card.querySelector('h4').textContent = habit.name;
       const count = card.querySelector('output');
@@ -1231,6 +1250,24 @@
         count.textContent = total + (total === 1 ? ' day' : ' days') + ' completed';
       }
       updateCount();
+      let weeklyTodayCheck;
+      function setCompletion(date, checked) {
+        if (checked && !habit.completedDates.includes(date)) habit.completedDates.push(date);
+        if (!checked) habit.completedDates = habit.completedDates.filter(day => day !== date);
+        saveState();
+        if (date === today) {
+          todayCheck.checked = checked;
+          if (weeklyTodayCheck) weeklyTodayCheck.checked = checked;
+          updateTodayCount();
+        }
+        updateCount();
+        if (!selector.value || selector.value === habit.name) renderHabitProgress();
+      }
+      todayCheck.addEventListener('change', function () {
+        const date = todayStr();
+        setCompletion(date, date === today ? todayCheck.checked : !habit.completedDates.includes(date));
+        if (date !== today) renderHabits();
+      });
       const remove = card.querySelector('button');
       remove.setAttribute('aria-label', 'Delete ' + habit.name);
       remove.addEventListener('click', function () {
@@ -1256,13 +1293,8 @@
         check.setAttribute('aria-label', habit.name + ', ' + fullDate);
         check.disabled = date > today;
         check.checked = habit.completedDates.includes(date);
-        check.addEventListener('change', function () {
-          if (check.checked) habit.completedDates.push(date);
-          else habit.completedDates = habit.completedDates.filter(day => day !== date);
-          saveState();
-          updateCount();
-          if (!selector.value || selector.value === habit.name) renderHabitProgress();
-        });
+        if (date === today) weeklyTodayCheck = check;
+        check.addEventListener('change', () => setCompletion(date, check.checked));
         label.appendChild(check);
         grid.appendChild(label);
       });
@@ -1271,6 +1303,11 @@
   }
 
   function initHabits() {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && currentView === 'habits' && document.getElementById('habit-today-list').dataset.date !== todayStr()) {
+        renderHabits();
+      }
+    });
     document.getElementById('habit-progress-select').addEventListener('change', renderHabitProgress);
     const nameInput = document.getElementById('habit-name');
     nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
@@ -1286,8 +1323,7 @@
       saveState();
       nameInput.value = '';
       renderHabits();
-      const card = document.getElementById('habit-list').lastElementChild;
-      (card.querySelector('[aria-current="date"] input') || card.querySelector('input')).focus();
+      document.querySelector('#habit-today-list li:last-child input').focus();
     });
 
     document.getElementById('habit-prev-week').addEventListener('click', function () {

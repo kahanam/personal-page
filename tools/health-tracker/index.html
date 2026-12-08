@@ -191,7 +191,12 @@
 
     <!-- Habits -->
     <section class="cc-view" id="view-habits" role="tabpanel" aria-label="Habits" hidden>
-      <h2 class="cc-subheading">Daily habits</h2>
+      <div class="cc-section-header">
+        <h2 class="cc-subheading" id="habit-today-heading">Today’s habits</h2>
+        <output class="cc-summary-sub" id="habit-today-count"></output>
+      </div>
+      <ul class="cc-entry-list" id="habit-today-list" aria-labelledby="habit-today-heading"></ul>
+      <p class="cc-empty" id="habit-empty">Add your first habit to start checking off days.</p>
       <form class="cc-form cc-form-row" id="habit-form" autocomplete="off">
         <input type="text" id="habit-name" class="cc-input" aria-label="Habit name" placeholder="Habit name, e.g. Evening walk" required>
         <button type="submit" class="cc-btn cc-btn-primary">Add habit</button>
@@ -202,7 +207,6 @@
         <button type="button" id="habit-next-week" class="cc-btn cc-btn-sm" aria-label="Next week">&rarr;</button>
         <button type="button" id="habit-this-week" class="cc-btn cc-btn-sm">This week</button>
       </div>
-      <p class="cc-empty" id="habit-empty">Add your first habit to start checking off days.</p>
       <ul class="cc-entry-list" id="habit-list" aria-label="Weekly habit check-ins"></ul>
       <section class="cc-chart-wrap cc-habit-progress" id="habit-progress" aria-labelledby="habit-progress-heading" hidden>
         <div class="cc-section-header">
