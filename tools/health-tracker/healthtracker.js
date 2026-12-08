@@ -1002,11 +1002,15 @@
 
     const target = Number(state.settings.dailyCalorieTarget) || 0;
     const maintenance = Number(state.settings.tdee) || 0;
+    const hasMiddleRange = target > 0 && maintenance > target;
+    const overKey = document.getElementById('calorie-over-key');
     const targetKey = document.getElementById('calorie-target-key');
     const maintenanceKey = document.getElementById('calorie-maintenance-key');
     document.getElementById('calorie-net-key').hidden = target > 0;
     document.getElementById('calorie-under-key').hidden = target <= 0;
-    document.getElementById('calorie-over-key').hidden = target <= 0;
+    document.getElementById('calorie-between-key').hidden = !hasMiddleRange;
+    overKey.hidden = target <= 0;
+    overKey.textContent = hasMiddleRange ? 'Over TDEE' : 'Over target';
     targetKey.hidden = target <= 0;
     targetKey.textContent = (target === maintenance ? 'Target & maintenance ' : 'Target ') + target.toLocaleString();
     maintenanceKey.hidden = maintenance <= 0 || maintenance === target;
@@ -1960,6 +1964,7 @@
       accent:  get('--accent')   || '#7c8cf5',
       accent2: get('--accent2')  || '#f5a07c',
       valid:   get('--color-valid') || '#6aaa7a',
+      between: get('--cc-calorie-between') || '#dec452',
       error:   get('--color-error') || '#c06050',
       text:    get('--text')     || '#d4d4e0',
       textDim: get('--text-dim') || '#7a7a95',
@@ -2175,8 +2180,10 @@
 
     days.forEach((day, index) => {
       if (day.net === null) return;
-      ctx.fillStyle = target <= 0 ? colors.textDim
-        : day.net <= target ? colors.valid : colors.error;
+      if (target <= 0) ctx.fillStyle = colors.textDim;
+      else if (day.net <= target) ctx.fillStyle = colors.valid;
+      else if (day.net <= maintenance) ctx.fillStyle = colors.between;
+      else ctx.fillStyle = colors.error;
       const y = yFor(day.net);
       ctx.fillRect(xFor(index) - barWidth / 2, Math.min(y, yFor(0)), barWidth, Math.max(2, Math.abs(y - yFor(0))));
     });

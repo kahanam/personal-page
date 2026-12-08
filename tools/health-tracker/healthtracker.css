@@ -646,6 +646,8 @@
 }
 
 /* ─── History ──────────────────────────────────────── */
+:root { --cc-calorie-between: #dec452; }
+
 .cc-calorie-trend .cc-input {
   padding: 0.4rem 0.6rem;
   font-size: 0.85rem;
@@ -677,6 +679,7 @@
 
 .cc-key-bar::before { height: 0.5rem; background: var(--text-dim); }
 .cc-key-under::before { background: var(--color-valid); }
+.cc-key-between::before { background: var(--cc-calorie-between); }
 .cc-key-over::before { background: var(--color-error); }
 .cc-chart-key .cc-key-weigh-in::before {
   width: 0.5rem;
