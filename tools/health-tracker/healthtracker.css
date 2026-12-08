@@ -675,7 +675,9 @@
   margin-right: 0.35rem;
 }
 
-.cc-key-bar::before { height: 0.5rem; background: var(--accent); }
+.cc-key-bar::before { height: 0.5rem; background: var(--text-dim); }
+.cc-key-under::before { background: var(--color-valid); }
+.cc-key-over::before { background: var(--color-error); }
 .cc-chart-key .cc-key-weigh-in::before {
   width: 0.5rem;
   height: 0.5rem;

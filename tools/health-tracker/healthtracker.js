@@ -1004,6 +1004,9 @@
     const maintenance = Number(state.settings.tdee) || 0;
     const targetKey = document.getElementById('calorie-target-key');
     const maintenanceKey = document.getElementById('calorie-maintenance-key');
+    document.getElementById('calorie-net-key').hidden = target > 0;
+    document.getElementById('calorie-under-key').hidden = target <= 0;
+    document.getElementById('calorie-over-key').hidden = target <= 0;
     targetKey.hidden = target <= 0;
     targetKey.textContent = (target === maintenance ? 'Target & maintenance ' : 'Target ') + target.toLocaleString();
     maintenanceKey.hidden = maintenance <= 0 || maintenance === target;
@@ -1920,6 +1923,8 @@
     return {
       accent:  get('--accent')   || '#7c8cf5',
       accent2: get('--accent2')  || '#f5a07c',
+      valid:   get('--color-valid') || '#6aaa7a',
+      error:   get('--color-error') || '#c06050',
       text:    get('--text')     || '#d4d4e0',
       textDim: get('--text-dim') || '#7a7a95',
       border:  get('--border')   || '#2e2e45'
@@ -2132,9 +2137,10 @@
       ctx.fillText(tick.toLocaleString(), left - 6, yFor(tick));
     }
 
-    ctx.fillStyle = colors.accent;
     days.forEach((day, index) => {
       if (day.net === null) return;
+      ctx.fillStyle = target <= 0 ? colors.textDim
+        : day.net <= target ? colors.valid : colors.error;
       const y = yFor(day.net);
       ctx.fillRect(xFor(index) - barWidth / 2, Math.min(y, yFor(0)), barWidth, Math.max(2, Math.abs(y - yFor(0))));
     });

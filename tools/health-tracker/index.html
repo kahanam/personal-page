@@ -319,7 +319,9 @@
         <p class="cc-trend-summary" id="calorie-summary" aria-live="polite"></p>
         <canvas id="calories-chart" width="680" height="280" role="img" aria-label="Daily net calories and seven-day average. Values are in the daily breakdown below."></canvas>
         <div class="cc-chart-key" id="calorie-key">
-          <span class="cc-key-bar">Daily net</span>
+          <span class="cc-key-bar" id="calorie-net-key" hidden>Daily net</span>
+          <span class="cc-key-bar cc-key-under" id="calorie-under-key">At or under target</span>
+          <span class="cc-key-bar cc-key-over" id="calorie-over-key">Over target</span>
           <span class="cc-key-average">7-day average</span>
           <span class="cc-key-target" id="calorie-target-key"></span>
           <span class="cc-key-maintenance" id="calorie-maintenance-key"></span>
